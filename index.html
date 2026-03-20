@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elementen Trainer | NicoKlas</title>
+    <style>
+        :root {
+            --primary: #0056b3;
+            --success: #28a745;
+            --danger: #dc3545;
+            --bg: #f4f4f4;
+            --text-dark: #212529;
+            --text-muted: #6c757d;
+            --border: #ced4da;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .app-container { width: 100%; max-width: 480px; }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        h1 { font-size: 1.5rem; margin: 0 0 20px 0; font-weight: 600; }
+        
+        .nav-link {
+            font-size: 0.9rem; color: var(--primary);
+            text-decoration: underline; cursor: pointer; display: block; margin-bottom: 15px; text-align: left;
+        }
+
+        label { display: block; text-align: left; font-size: 0.9rem; font-weight: 600; margin-bottom: 5px; }
+
+        select, input[type="number"], input[type="text"] {
+            width: 100%; padding: 10px; margin-bottom: 20px; border-radius: 4px;
+            border: 1px solid var(--border); font-size: 1rem; background: #fff;
+        }
+
+        .btn {
+            width: 100%; padding: 12px; border-radius: 4px; border: none;
+            font-weight: bold; font-size: 1rem; cursor: pointer;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-outline { background: #f8f9fa; border: 1px solid var(--border); color: var(--text-dark); margin-top: 15px; }
+
+        .hidden { display: none; }
+
+        /* Training Typografie aanpassing */
+        #question { font-size: 2.8rem; font-weight: 500; margin: 20px 0; color: #333; }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+        .opt { background: #fff; border: 1px solid var(--border); padding: 15px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+        .opt.correct-show { background: var(--success) !important; color: white !important; }
+        .opt.wrong-show { background: var(--danger) !important; color: white !important; }
+
+        /* Drag and Drop Styling */
+        .drag-container { display: flex; flex-direction: column; gap: 15px; margin-top: 20px; }
+        .drag-row { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 1px solid var(--border); padding: 10px; border-radius: 4px; }
+        .drop-zone { width: 100px; height: 40px; border: 2px dashed var(--border); border-radius: 4px; display: flex; align-items: center; justify-content: center; background: #fdfdfd; font-weight: bold; }
+        .drop-zone.over { border-color: var(--primary); background: #eef6ff; }
+        .drop-zone.filled { border-style: solid; background: #fff; }
+        
+        .source-items { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; justify-content: center; padding: 15px; background: #f8f9fa; border-radius: 4px; border: 1px solid var(--border); }
+        .drag-item { padding: 8px 15px; background: var(--primary); color: white; border-radius: 4px; cursor: grab; font-weight: bold; font-size: 0.9rem; }
+        .drag-item:active { cursor: grabbing; }
+
+        footer { margin-top: 30px; font-size: 0.8rem; color: var(--text-muted); text-align: center; border-top: 1px solid var(--border); padding-top: 10px; width: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div id="nav" class="hidden"><span class="nav-link" onclick="home()">← Terug naar hoofdmenu</span></div>
+
+    <div class="card" id="home-screen">
+        <h1>Elementen Trainer</h1>
+        
+        <label>Oefenvorm</label>
+        <select id="mode">
+            <option value="input">Open vragen (typen)</option>
+            <option value="multiple">Meerkeuzevragen</option>
+            <option value="match">Sleeptest (koppelen)</option>
+        </select>
+
+        <label>Richting</label>
+        <select id="dir">
+            <option value="n2s">Naam ➔ Symbool</option>
+            <option value="s2n">Symbool ➔ Naam</option>
+            <option value="mix">Mix (beide richtingen)</option>
+        </select>
+
+        <label>Aantal vragen</label>
+        <input type="number" id="qty" value="10" min="1" max="40">
+
+        <button class="btn btn-primary" onclick="start()">Start oefening</button>
+    </div>
+
+    <div class="card hidden" id="quiz-screen">
+        <div id="progress" style="font-size: 0.85rem; color: var(--text-muted);">Vraag 01 / 10</div>
+        <div id="question">--</div>
+        
+        <div id="input-area">
+            <input type="text" id="ans-input" placeholder="" autocomplete="off">
+            <button class="btn btn-primary" onclick="checkInp()">Controleer</button>
+        </div>
+        <div id="multi-area" class="grid hidden"></div>
+        <div id="feedback" style="margin-top: 15px; font-weight: 600; min-height: 1.2em;"></div>
+        <button id="next-btn" class="btn btn-outline hidden" onclick="next()">Volgende vraag</button>
+    </div>
+
+    <div class="card hidden" id="match-screen">
+        <h1>Koppel de elementen</h1>
+        <p style="font-size: 0.85rem; color: var(--text-muted);">Sleep de symbolen naar de juiste naam.</p>
+        <div class="drag-container" id="match-list"></div>
+        <div class="source-items" id="drag-source"></div>
+        <button id="match-check-btn" class="btn btn-primary" style="margin-top:20px" onclick="checkMatch()">Controleer resultaten</button>
+        <button id="match-finish-btn" class="btn btn-outline hidden" onclick="home()">Klaar (terug naar menu)</button>
+    </div>
+
+    <div class="card hidden" id="result-screen">
+        <h1>Resultaat</h1>
+        <div id="score-display" style="font-size: 3rem; font-weight: bold; margin: 20px 0; color: var(--primary);">0 / 0</div>
+        <button class="btn btn-primary" onclick="home()">Opnieuw proberen</button>
+    </div>
+
+    <footer><strong>CC BY-NC-SA 4.0 NicoKlas</strong></footer>
+</div>
+
+<script>
+    const db = [{n:"Aluminium", s:"Al"}, {n:"Argon", s:"Ar"}, {n:"Barium", s:"Ba"}, {n:"Beryllium", s:"Be"}, {n:"Boor", s:"B"}, {n:"Broom", s:"Br"}, {n:"Cadmium", s:"Cd"}, {n:"Calcium", s:"Ca"}, {n:"Chloor", s:"Cl"}, {n:"Chroom", s:"Cr"}, {n:"Fluor", s:"F"}, {n:"Fosfor", s:"P"}, {n:"Goud", s:"Au"}, {n:"Helium", s:"He"}, {n:"IJzer", s:"Fe"}, {n:"Jood", s:"I"}, {n:"Kalium", s:"K"}, {n:"Kobalt", s:"Co"}, {n:"Koolstof", s:"C"}, {n:"Koper", s:"Cu"}, {n:"Krypton", s:"Kr"}, {n:"Kwik", s:"Hg"}, {n:"Lithium", s:"Li"}, {n:"Lood", s:"Pb"}, {n:"Magnesium", s:"Mg"}, {n:"Mangaan", s:"Mn"}, {n:"Natrium", s:"Na"}, {n:"Neon", s:"Ne"}, {n:"Nikkel", s:"Ni"}, {n:"Platina", s:"Pt"}, {n:"Radon", s:"Rn"}, {n:"Silicium", s:"Si"}, {n:"Stikstof", s:"N"}, {n:"Tin", s:"Sn"}, {n:"Waterstof", s:"H"}, {n:"Xenon", s:"Xe"}, {n:"Zilver", s:"Ag"}, {n:"Zink", s:"Zn"}, {n:"Zuurstof", s:"O"}, {n:"Zwavel", s:"S"}];
+    let state = { idx: 0, score: 0, items: [], mode: '', dir: '', draggedEl: null };
+
+    function home() { document.querySelectorAll('.card, #nav').forEach(e => e.classList.add('hidden')); document.getElementById('home-screen').classList.remove('hidden'); }
+
+    function start() {
+        state.mode = document.getElementById('mode').value;
+        state.dir = document.getElementById('dir').value;
+        let qty = parseInt(document.getElementById('qty').value);
+        state.items = [...db].sort(() => 0.5 - Math.random()).slice(0, qty);
+        state.idx = 0; state.score = 0;
+        document.getElementById('home-screen').classList.add('hidden');
+        document.getElementById('nav').classList.remove('hidden');
+        if(state.mode === 'match') setupMatch();
+        else { document.getElementById('quiz-screen').classList.remove('hidden'); render(); }
+    }
+
+    function render() {
+        const item = state.items[state.idx];
+        let currentDir = state.dir;
+        if(state.dir === 'mix') currentDir = Math.random() > 0.5 ? 'n2s' : 's2n';
+        
+        const q = currentDir === 'n2s' ? item.n : item.s;
+        const a = currentDir === 'n2s' ? item.s : item.n;
+        state.currentA = a;
+
+        document.getElementById('progress').innerText = `Vraag ${state.idx + 1} / ${state.items.length}`;
+        document.getElementById('question').innerText = q;
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('next-btn').classList.add('hidden');
+
+        if(state.mode === 'input') {
+            document.getElementById('input-area').classList.remove('hidden');
+            document.getElementById('multi-area').classList.add('hidden');
+            const inp = document.getElementById('ans-input');
+            inp.value = ''; inp.focus();
+        } else {
+            document.getElementById('input-area').classList.add('hidden');
+            document.getElementById('multi-area').classList.remove('hidden');
+            renderMulti(a, currentDir);
+        }
+    }
+
+    function renderMulti(correct, dir) {
+        const area = document.getElementById('multi-area'); area.innerHTML = '';
+        let opts = [correct];
+        while(opts.length < 4) {
+            let r = db[Math.floor(Math.random()*db.length)];
+            let v = dir === 'n2s' ? r.s : r.n;
+            if(!opts.includes(v)) opts.push(v);
+        }
+        opts.sort(() => 0.5 - Math.random()).forEach(o => {
+            const b = document.createElement('div'); b.className = 'opt'; b.innerText = o;
+            b.onclick = () => {
+                if(!document.getElementById('next-btn').classList.contains('hidden')) return;
+                if(o === correct) { b.classList.add('correct-show'); state.score++; }
+                else { 
+                    b.classList.add('wrong-show');
+                    Array.from(area.children).forEach(child => { if(child.innerText === correct) child.classList.add('correct-show'); });
+                }
+                document.getElementById('next-btn').classList.remove('hidden');
+            };
+            area.appendChild(b);
+        });
+    }
+
+    function checkInp() {
+        const user = document.getElementById('ans-input').value.trim().toLowerCase();
+        const correct = state.currentA.toLowerCase();
+        const f = document.getElementById('feedback');
+        if(user === correct) { f.innerText = 'Correct! ✓'; f.style.color = 'var(--success)'; state.score++; }
+        else { f.innerHTML = `Niet juist. Het was: <span style="color:#000">${state.currentA}</span>`; f.style.color = 'var(--danger)'; }
+        document.getElementById('next-btn').classList.remove('hidden');
+    }
+
+    function setupMatch() {
+        document.getElementById('match-screen').classList.remove('hidden');
+        const list = document.getElementById('match-list'); list.innerHTML = '';
+        const source = document.getElementById('drag-source'); source.innerHTML = '';
+        document.getElementById('match-check-btn').classList.remove('hidden');
+        document.getElementById('match-finish-btn').classList.add('hidden');
+        
+        const set = state.items.slice(0, 5);
+        const answers = set.map(i => state.dir === 's2n' ? i.n : i.s).sort(() => 0.5 - Math.random());
+        
+        set.forEach(item => {
+            const row = document.createElement('div'); row.className = 'drag-row';
+            const q = state.dir === 's2n' ? item.s : item.n;
+            const a = state.dir === 's2n' ? item.n : item.s;
+            row.innerHTML = `<span style="font-weight:600">${q}</span><div class="drop-zone" data-a="${a}"></div>`;
+            list.appendChild(row);
+        });
+
+        answers.forEach(ans => {
+            const el = document.createElement('div'); el.className = 'drag-item'; el.draggable = true; el.innerText = ans;
+            el.addEventListener('dragstart', (e) => { state.draggedEl = el; });
+            source.appendChild(el);
+        });
+
+        document.querySelectorAll('.drop-zone').forEach(zone => {
+            zone.addEventListener('dragover', e => e.preventDefault());
+            zone.addEventListener('drop', e => {
+                zone.innerText = state.draggedEl.innerText;
+                zone.classList.add('filled');
+            });
+        });
+    }
+
+    function checkMatch() {
+        document.querySelectorAll('.drop-zone').forEach(zone => {
+            if(zone.innerText === zone.dataset.a) { zone.style.borderColor = 'var(--success)'; zone.style.color = 'var(--success)'; }
+            else { 
+                zone.style.borderColor = 'var(--danger)'; 
+                zone.innerHTML = `<span style="text-decoration:line-through; font-size:0.7rem">${zone.innerText}</span> <br> ${zone.dataset.a}`;
+                zone.style.color = 'var(--danger)'; zone.style.height = 'auto';
+            }
+        });
+        document.getElementById('match-check-btn').classList.add('hidden');
+        document.getElementById('match-finish-btn').classList.remove('hidden');
+    }
+
+    function next() {
+        state.idx++;
+        if(state.idx < state.items.length) render();
+        else {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('score-display').innerText = `${state.score} / ${state.items.length}`;
+        }
+    }
+
+    document.addEventListener('keypress', e => {
+        if(e.key === 'Enter' && !document.getElementById('quiz-screen').classList.contains('hidden')) {
+            if(!document.getElementById('next-btn').classList.contains('hidden')) next();
+            else if(state.mode === 'input') checkInp();
+        }
+    });
+</script>
+</body>
+</html>
